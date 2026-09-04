@@ -227,9 +227,14 @@ the restaurant is never short-changed. Fuzzed over another 5,000 random bills.
 
 ### Caro's 40th
 
-For the whole of September 2026 a card sits above everything — organizer tabs,
-the guest share-link page, the Help page — wishing Caro a happy 40th and
-listing her own catchphrases. She is who the app is named and drawn after.
+For the whole of September 2026, opening the app anywhere — the organizer's
+tabs, the guest share-link page, the Help page — brings up a popup wishing Caro
+a happy 40th, over her own mark wearing the 40, with her catchphrases under it.
+She is who the app is named and drawn after.
+
+It is dismissible (✕, the backdrop, Escape, or the button) and the dismissal is
+deliberately **not** remembered: the point is the greeting, not a notification
+to be cleared, so every fresh open is a fresh hello.
 
 It is **self-expiring**, and that is the part to know before you go looking for
 a bug: `isBirthdayMonth()` in `src/lib/birthday.ts` compares the device's local

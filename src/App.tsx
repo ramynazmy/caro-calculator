@@ -30,7 +30,7 @@ export default function App() {
     )
 
   // Above every destination, not inside one: whoever opens the app, and
-  // however they got here, they see the birthday card first. It takes itself
+  // however they got here, they get the birthday popup first. It takes itself
   // down at the end of the month.
   return (
     <>
