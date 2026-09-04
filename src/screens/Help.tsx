@@ -28,7 +28,7 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         body: [
           [
             '1. **People** — add everyone paying, and how many each is covering.',
-            '2. **Bill** — type the receipt in, or photograph it.',
+            '2. **Bill** — type the receipt in.',
             '3. **Assign** — send a link so people pick their own food, or tap it in yourself.',
             '4. **Summary** — see who owes what, and send it to the group.',
           ],
@@ -66,15 +66,6 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         body: [
           'Type the total printed on the receipt into *"Total printed on the receipt"*. The app compares it with its own maths and tells you the exact difference if they disagree.',
           'This is the most useful thing in the app. It catches a mistyped price or a line entered twice **before** the money gets divided. When the restaurant has rounded its own service line oddly, the **"Set service to X to match"** button reconciles the two in one tap.',
-        ],
-      },
-      {
-        icon: '📷',
-        title: 'Scanning a receipt',
-        body: [
-          'Photograph the bill and the items fill themselves in. Flatten the receipt, fill the frame, and avoid glare.',
-          'Nothing goes into your bill unchecked — you get an editable list first, and lines the scanner was unsure of are marked. It also reads the printed total, which arms the cross-check above: if it missed a line, you will be told.',
-          'The photo is sent to Google to be read and then discarded. It is not stored anywhere and never enters the shared bill.',
         ],
       },
       {
@@ -130,7 +121,7 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         body: [
           [
             '١. **المشاركون** — أضف كل من سيدفع، وعدد الأفراد الذين يدفع عنهم.',
-            '٢. **الفاتورة** — أدخل الفاتورة، أو صوّرها.',
+            '٢. **الفاتورة** — أدخل الفاتورة.',
             '٣. **التوزيع** — أرسل رابطاً ليختار كل شخص طعامه، أو وزّع أنت بنفسك.',
             '٤. **الملخّص** — من يدفع كم، ثم أرسله للمجموعة.',
           ],
@@ -168,15 +159,6 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         body: [
           'اكتب الإجمالي المطبوع على الفاتورة في خانة *«الإجمالي المطبوع»*. يقارنه التطبيق بحسابه ويخبرك بالفرق بالضبط إن اختلفا.',
           'هذه أنفع ميزة في التطبيق: تكشف سعراً مكتوباً بالخطأ أو صنفاً مُدخلاً مرتين **قبل** تقسيم الحساب. وإذا كان المطعم قرّب رسوم الخدمة بطريقته، فزر **«اضبط الخدمة على كذا للمطابقة»** يوفّق بينهما بضغطة واحدة.',
-        ],
-      },
-      {
-        icon: '📷',
-        title: 'تصوير الفاتورة',
-        body: [
-          'صوّر الفاتورة فتُدخَل الأصناف تلقائياً. افرد الفاتورة، واملأ بها الإطار، وتجنّب الانعكاس.',
-          'لا يدخل شيء لفاتورتك دون مراجعة — تظهر لك قائمة قابلة للتعديل أولاً، والأسطر غير المؤكّدة مُعلَّمة. ويقرأ أيضاً الإجمالي المطبوع، وهو ما يُفعّل المراجعة أعلاه: إن فاته سطر ستعرف.',
-          'تُرسل الصورة إلى جوجل لقراءتها ثم تُمسح. لا تُحفظ في أي مكان ولا تدخل الفاتورة المشتركة.',
         ],
       },
       {
