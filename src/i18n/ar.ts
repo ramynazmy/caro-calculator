@@ -230,5 +230,10 @@ export const ar: Dict = {
   'install.ios': 'للتثبيت: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».',
   'install.dismiss': 'ليس الآن',
 
+  'birthday.eyebrow': 'طول شهر سبتمبر ونحن نحتفل',
+  'birthday.title': 'كل سنة وإنتي طيبة يا كارو — أربعين سنة!',
+  'birthday.subtitle': 'أربعون عاماً لصاحبة الاسم الذي تحمله هذه الحاسبة، وصاحبة الرسمة كمان.',
+  'birthday.quotesLabel': 'وعلى لسانها',
+
   'phase.savedLocally': 'يتم الحفظ تلقائياً على هذا الجهاز',
 }

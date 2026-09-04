@@ -225,6 +225,19 @@ the restaurant is never short-changed. Fuzzed over another 5,000 random bills.
 5. Each person's total is rounded up, if that is switched on, with the surplus
    added to the tip.
 
+### Caro's 40th
+
+For the whole of September 2026 a card sits above everything — organizer tabs,
+the guest share-link page, the Help page — wishing Caro a happy 40th and
+listing her own catchphrases. She is who the app is named and drawn after.
+
+It is **self-expiring**, and that is the part to know before you go looking for
+a bug: `isBirthdayMonth()` in `src/lib/birthday.ts` compares the device's local
+date against a fixed window, so on 1 October 2026 the card stops rendering on
+its own, with no code change and no redeploy. The `birthday` suite pins both
+edges of that window. To change the wording or the quotes, edit
+`BIRTHDAY_QUOTES` and the `birthday.*` keys in both dictionaries.
+
 ### Installing it as an app
 
 The app is a PWA: on a phone it can be installed to the home screen and then
@@ -301,6 +314,7 @@ readable when something breaks at 1am after a dinner.
 | `totals` | parsing (including Arabic-Indic digits and 3-decimal KWD), formatting, the Egyptian compound-VAT order, discounts, and the receipt-matching solver |
 | `participants` | headcount vs entries, both split bases, and the localStorage schema migrations v1 → v2 → v3 including corrupt input |
 | `shares` | weighted allocation, shared and unclaimed items, over-claim capping, proportional vs equal tax, and **5,000 randomized bills asserting the shares always sum to the bill total** |
+| `birthday` | the September 2026 card window, both edges, and the quote list |
 | `tips` | tip bases, the tip staying out of the receipt check, round-up arithmetic per currency, and **5,000 more randomized bills asserting handed-over === bill + tip** |
 
 The deploy workflow runs these before building, so a change that would get
@@ -322,13 +336,15 @@ src/
     currencies.ts        supported currencies and their decimal places
     storage.ts           localStorage read/write + schema migrations
     id.ts                short ids, and unguessable bill ids
+    birthday.ts          Caro's 40th: the date window and her quotes
   i18n/
     en.ts  ar.ts         the two dictionaries
     index.tsx            provider, t(), direction switching
   state/
     BillContext.tsx      reducer holding the bill + autosave
     useRemoteSync.ts     organizer <-> Firestore, once published
-  components/            GirlLogo, InstallButton, MoneyInput, QuantityStepper,
+  components/            GirlLogo, InstallButton, BirthdayCard, MoneyInput,
+                         QuantityStepper,
                          ClaimRow,
                          ItemForm, ItemList, ChargeEditor, TotalsPanel,
                          ParticipantForm, ParticipantList

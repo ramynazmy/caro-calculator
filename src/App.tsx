@@ -11,6 +11,7 @@ import { Help } from './screens/Help'
 import { totalHeadcount } from './lib/calc'
 import { GirlLogo } from './components/GirlLogo'
 import { InstallButton } from './components/InstallButton'
+import { BirthdayCard } from './components/BirthdayCard'
 
 type Tab = 'bill' | 'people' | 'assign' | 'summary'
 
@@ -19,10 +20,24 @@ export default function App() {
 
   // A shared link opens a completely separate screen with its own state — a
   // participant must never see or touch the organizer's local bill.
-  if (route.name === 'claim') return <ParticipantClaim billId={route.billId} />
-  if (route.name === 'help') return <Help />
+  const screen =
+    route.name === 'claim' ? (
+      <ParticipantClaim billId={route.billId} />
+    ) : route.name === 'help' ? (
+      <Help />
+    ) : (
+      <OrganizerApp />
+    )
 
-  return <OrganizerApp />
+  // Above every destination, not inside one: whoever opens the app, and
+  // however they got here, they see the birthday card first. It takes itself
+  // down at the end of the month.
+  return (
+    <>
+      <BirthdayCard />
+      {screen}
+    </>
+  )
 }
 
 function OrganizerApp() {

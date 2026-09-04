@@ -233,6 +233,11 @@ export const en = {
   'install.ios': 'To install: tap Share, then “Add to Home Screen”.',
   'install.dismiss': 'Not now',
 
+  'birthday.eyebrow': 'All September, we are celebrating',
+  'birthday.title': 'Happy 40th birthday, Caro!',
+  'birthday.subtitle': 'Forty years of the girl this whole calculator is named after — and drawn after.',
+  'birthday.quotesLabel': 'In her own words',
+
   'phase.savedLocally': 'Saved on this device automatically',
 } as const
 
