@@ -1494,13 +1494,6 @@ select.input {
   color: var(--accent-strong);
 }
 
-.bday__subtitle {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  max-width: 42ch;
-}
-
 .bday__quotes {
   list-style: none;
   margin: 6px 0 0;

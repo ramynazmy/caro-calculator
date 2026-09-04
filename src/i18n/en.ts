@@ -235,7 +235,6 @@ export const en = {
 
   'birthday.eyebrow': 'All September, we are celebrating',
   'birthday.title': 'Happy 40th birthday, Caro!',
-  'birthday.subtitle': 'Forty years of the girl this whole calculator is named after.',
 
   'phase.savedLocally': 'Saved on this device automatically',
 } as const

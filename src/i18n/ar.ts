@@ -232,7 +232,6 @@ export const ar: Dict = {
 
   'birthday.eyebrow': 'طول شهر سبتمبر ونحن نحتفل',
   'birthday.title': 'كل سنة وإنتي طيبة يا كارو — أربعين سنة!',
-  'birthday.subtitle': 'أربعون عاماً لصاحبة الاسم الذي تحمله هذه الحاسبة.',
 
   'phase.savedLocally': 'يتم الحفظ تلقائياً على هذا الجهاز',
 }
