@@ -1501,18 +1501,9 @@ select.input {
   max-width: 42ch;
 }
 
-.bday__quotesLabel {
-  margin: 6px 0 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-strong);
-}
-
 .bday__quotes {
   list-style: none;
-  margin: 0;
+  margin: 6px 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;

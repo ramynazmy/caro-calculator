@@ -38,7 +38,6 @@ export function BirthdayCard() {
 
         <p className="bday__subtitle">{t('birthday.subtitle')}</p>
 
-        <p className="bday__quotesLabel">{t('birthday.quotesLabel')}</p>
         <ul className="bday__quotes" lang="ar" dir="rtl">
           {BIRTHDAY_QUOTES.map((quote) => (
             <li key={quote} className="bday__quote">
