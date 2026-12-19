@@ -173,6 +173,9 @@ function classify(error: unknown): ScanError {
   // The SDK aborts its own request when the timeout passes.
   if (e?.name === 'AbortError') return new ScanError('network', raw)
   if (text.includes('api-not-enabled')) return new ScanError('not-enabled', raw)
+  // Google also answers 429 when it is the one out of capacity. Saying "your
+  // limit is used up" then would send people away until tomorrow for nothing.
+  if (text.includes('overloaded')) return new ScanError('busy', raw)
   if (status === 429) return new ScanError('quota', raw)
   if (status === 401 || status === 403) return new ScanError('blocked', raw)
   if (status !== undefined && status >= 500) return new ScanError('busy', raw)
