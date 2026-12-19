@@ -28,7 +28,7 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         body: [
           [
             '1. **People** — add everyone paying, and how many each is covering.',
-            '2. **Bill** — type the receipt in.',
+            '2. **Bill** — type the receipt in, or scan it.',
             '3. **Assign** — send a link so people pick their own food, or tap it in yourself.',
             '4. **Summary** — see who owes what, and send it to the group.',
           ],
@@ -66,6 +66,16 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         body: [
           'Type the total printed on the receipt into *"Total printed on the receipt"*. The app compares it with its own maths and tells you the exact difference if they disagree.',
           'This is the most useful thing in the app. It catches a mistyped price or a line entered twice **before** the money gets divided. When the restaurant has rounded its own service line oddly, the **"Set service to X to match"** button reconciles the two in one tap.',
+        ],
+      },
+      {
+        icon: '📷',
+        title: 'Scanning a bill',
+        body: [
+          '**Scan or upload bill** on the Bill tab reads a photo or a PDF and fills the items in. Flatten the bill, fill the frame, and avoid glare. Photograph a long one in up to five pieces and choose them together.',
+          'Nothing goes onto your bill unchecked. You get a list to correct first, with the lines the scanner was unsure of marked, and it compares the result with the printed total. If it missed a line, you will be told by how much.',
+          'The bill is sent to Google to be read. **Google can keep it and use it to improve its products**, so keep card slips and personal details out of the picture. This app does not store it, and the people you share the bill with never see it.',
+          'Scanning needs an internet connection and has a free daily limit. Typing always works.',
         ],
       },
       {
@@ -121,7 +131,7 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         body: [
           [
             '١. **المشاركون** — أضف كل من سيدفع، وعدد الأفراد الذين يدفع عنهم.',
-            '٢. **الفاتورة** — أدخل الفاتورة.',
+            '٢. **الفاتورة** — أدخل الفاتورة، أو صوّرها.',
             '٣. **التوزيع** — أرسل رابطاً ليختار كل شخص طعامه، أو وزّع أنت بنفسك.',
             '٤. **الملخّص** — من يدفع كم، ثم أرسله للمجموعة.',
           ],
@@ -159,6 +169,16 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         body: [
           'اكتب الإجمالي المطبوع على الفاتورة في خانة *«الإجمالي المطبوع»*. يقارنه التطبيق بحسابه ويخبرك بالفرق بالضبط إن اختلفا.',
           'هذه أنفع ميزة في التطبيق: تكشف سعراً مكتوباً بالخطأ أو صنفاً مُدخلاً مرتين **قبل** تقسيم الحساب. وإذا كان المطعم قرّب رسوم الخدمة بطريقته، فزر **«اضبط الخدمة على كذا للمطابقة»** يوفّق بينهما بضغطة واحدة.',
+        ],
+      },
+      {
+        icon: '📷',
+        title: 'تصوير الفاتورة',
+        body: [
+          'زر **صوّر الفاتورة أو ارفعها** في تبويب الفاتورة يقرأ صورة أو ملف PDF ويُدخل الأصناف. افرد الفاتورة، واملأ بها الإطار، وتجنّب الانعكاس. الفاتورة الطويلة صوّرها في أجزاء حتى خمس صور واخترها معاً.',
+          'لا يدخل شيء لفاتورتك دون مراجعة. تظهر لك قائمة لتصحيحها أولاً، والأسطر غير المؤكّدة مُعلَّمة، ثم تُقارن النتيجة بالإجمالي المطبوع. إن فات سطر ستعرف مقدار الفرق.',
+          'تُرسل الفاتورة إلى جوجل لقراءتها. **يمكن لجوجل الاحتفاظ بها واستخدامها لتحسين منتجاتها**، فأبعد إيصال البطاقة والبيانات الشخصية عن الصورة. هذا التطبيق لا يحفظها، ولا يراها من تشاركهم الفاتورة.',
+          'التصوير يحتاج إنترنت وله حد يومي مجاني. أما الكتابة فتعمل دائماً.',
         ],
       },
       {

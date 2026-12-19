@@ -11,7 +11,7 @@ const ARABIC_INDIC = '٠١٢٣٤٥٦٧٨٩'
 const EASTERN_ARABIC = '۰۱۲۳۴۵۶۷۸۹'
 
 /** Turn any digit variant into plain 0-9 and normalise separators. */
-function normaliseDigits(input: string): string {
+export function normaliseDigits(input: string): string {
   let out = ''
   for (const ch of input) {
     const ai = ARABIC_INDIC.indexOf(ch)
