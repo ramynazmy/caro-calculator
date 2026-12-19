@@ -15,7 +15,10 @@ import type {
   Participant,
   SplitBasis,
 } from '../types'
-import { DEFAULT_CURRENCY, getCurrency } from '../lib/currencies'
+import { rescaleAmounts } from '../lib/calc'
+import { DEFAULT_CURRENCY } from '../lib/currencies'
+import { applyScan } from '../lib/receipt'
+import type { ApplyScanOptions, ReceiptDraft } from '../lib/receipt'
 import { loadBill, saveBill, clearBill } from '../lib/storage'
 import { newBillId, newId } from '../lib/id'
 import { itemTotalMinor } from '../lib/items'
@@ -67,6 +70,7 @@ type Action =
   | { type: 'updateItem'; id: string; patch: Partial<Omit<BillItem, 'id'>> }
   | { type: 'deleteItem'; id: string }
   | { type: 'splitItem'; id: string }
+  | { type: 'applyScan'; draft: ReceiptDraft; options: ApplyScanOptions }
   | { type: 'setCharge'; key: ChargeKey; patch: Partial<Charge> }
   | { type: 'setTaxAppliesToService'; value: boolean }
   | { type: 'setActualTotal'; minor: number | null }
@@ -84,31 +88,6 @@ type Action =
   | { type: 'setPublished'; published: boolean }
   | { type: 'reset' }
   | { type: 'resetBill' }
-
-/**
- * Currencies do not all have two decimal places (KWD has three). Since we
- * store minor units, switching currency has to rescale every stored amount or
- * "12.50 EGP" would silently become "0.012 KWD".
- */
-function rescaleAmounts(bill: Bill, nextCurrency: string): Bill {
-  const from = getCurrency(bill.currency).decimals
-  const to = getCurrency(nextCurrency).decimals
-  if (from === to) return { ...bill, currency: nextCurrency }
-
-  const factor = 10 ** (to - from)
-  const conv = (minor: number) => Math.round(minor * factor)
-
-  return {
-    ...bill,
-    currency: nextCurrency,
-    items: bill.items.map((item) => ({ ...item, priceMinor: conv(item.priceMinor) })),
-    discount: { ...bill.discount, fixedMinor: conv(bill.discount.fixedMinor) },
-    service: { ...bill.service, fixedMinor: conv(bill.service.fixedMinor) },
-    tax: { ...bill.tax, fixedMinor: conv(bill.tax.fixedMinor) },
-    tips: { ...bill.tips, fixedMinor: conv(bill.tips.fixedMinor) },
-    actualTotalMinor: bill.actualTotalMinor === null ? null : conv(bill.actualTotalMinor),
-  }
-}
 
 function reducer(bill: Bill, action: Action): Bill {
   switch (action.type) {
@@ -205,6 +184,9 @@ function reducer(bill: Bill, action: Action): Bill {
       items.splice(index, 1, ...pieces)
       return { ...bill, items, claims }
     }
+
+    case 'applyScan':
+      return applyScan(bill, action.draft, action.options)
 
     case 'setCharge':
       return { ...bill, [action.key]: { ...bill[action.key], ...action.patch } }

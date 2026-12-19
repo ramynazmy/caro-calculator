@@ -8,6 +8,32 @@ import { percentOfMinor } from './money'
 import { getCurrency } from './currencies'
 import { itemTotalMinor } from './items'
 
+/** The same figure in another currency's minor units: 12.50 stays 12.50. */
+export function rescaleMinor(minor: number, from: string, to: string): number {
+  const factor = 10 ** (getCurrency(to).decimals - getCurrency(from).decimals)
+  return Math.round(minor * factor)
+}
+
+/**
+ * Currencies do not all have two decimal places (KWD has three). Since we
+ * store minor units, switching currency has to rescale every stored amount or
+ * "12.50 EGP" would silently become "0.012 KWD".
+ */
+export function rescaleAmounts(bill: Bill, nextCurrency: string): Bill {
+  const conv = (minor: number) => rescaleMinor(minor, bill.currency, nextCurrency)
+
+  return {
+    ...bill,
+    currency: nextCurrency,
+    items: bill.items.map((item) => ({ ...item, priceMinor: conv(item.priceMinor) })),
+    discount: { ...bill.discount, fixedMinor: conv(bill.discount.fixedMinor) },
+    service: { ...bill.service, fixedMinor: conv(bill.service.fixedMinor) },
+    tax: { ...bill.tax, fixedMinor: conv(bill.tax.fixedMinor) },
+    tips: { ...bill.tips, fixedMinor: conv(bill.tips.fixedMinor) },
+    actualTotalMinor: bill.actualTotalMinor === null ? null : conv(bill.actualTotalMinor),
+  }
+}
+
 /** Resolve a charge to an amount in minor units, given the base it applies to. */
 function chargeAmount(charge: Charge, baseMinor: number): number {
   if (!charge.enabled) return 0

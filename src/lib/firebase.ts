@@ -49,21 +49,26 @@ function expiryDate(): Date {
 /** The parts of a bill that live in the shared document. */
 export type SharedBill = Omit<Bill, 'claims' | 'respondedAt' | 'published'>
 
+/** The one Firebase app, shared by Firestore and bill scanning. */
+export async function getFirebaseApp(): Promise<import('firebase/app').FirebaseApp> {
+  if (!isFirebaseConfigured()) {
+    throw new Error('Firebase is not configured — add the keys to your .env file.')
+  }
+  const { initializeApp, getApps } = await import('firebase/app')
+  // getApps() guards against re-initialising during hot reload in dev.
+  return getApps()[0] ?? initializeApp(config as Record<string, string>)
+}
+
 type Firestore = import('firebase/firestore').Firestore
 let dbPromise: Promise<Firestore> | null = null
 
 async function getDb(): Promise<Firestore> {
-  if (!isFirebaseConfigured()) {
-    throw new Error('Firebase is not configured — add the keys to your .env file.')
-  }
   if (!dbPromise) {
     dbPromise = (async () => {
-      const [{ initializeApp, getApps }, { getFirestore }] = await Promise.all([
-        import('firebase/app'),
+      const [app, { getFirestore }] = await Promise.all([
+        getFirebaseApp(),
         import('firebase/firestore'),
       ])
-      // getApps() guards against re-initialising during hot reload in dev.
-      const app = getApps()[0] ?? initializeApp(config as Record<string, string>)
       return getFirestore(app)
     })()
   }

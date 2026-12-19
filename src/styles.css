@@ -1427,6 +1427,195 @@ select.input {
 }
 
 
+/* --- Bill scanning -------------------------------------------------------- */
+
+.scan-trigger {
+  width: 100%;
+  border-style: dashed;
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+/* Modal sheet: rises from the bottom on a phone, centred card on anything wider. */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(28 25 23 / 0.45);
+}
+
+.sheet__panel {
+  width: 100%;
+  max-width: 640px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  --sheet-end: max(20px, env(safe-area-inset-bottom));
+  padding: 20px 16px var(--sheet-end);
+  background: var(--surface);
+  border-radius: var(--radius) var(--radius) 0 0;
+  outline: none;
+}
+
+/* A scrolling flex column must not squash its own rows to fit. */
+.sheet__panel > * {
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  .sheet {
+    align-items: center;
+    padding: 16px;
+  }
+  .sheet__panel {
+    border-radius: var(--radius);
+  }
+}
+
+.sheet__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.sheet__body {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.sheet__panel .alert a {
+  color: inherit;
+}
+
+.sheet__actions {
+  display: flex;
+  gap: 8px;
+  /* Covers the panel's own bottom padding too, or the list shows through
+     underneath the buttons while it scrolls. */
+  position: sticky;
+  bottom: calc(-1 * var(--sheet-end));
+  margin-bottom: calc(-1 * var(--sheet-end));
+  padding: 8px 0 var(--sheet-end);
+  background: var(--surface);
+}
+
+.sheet__actions .btn {
+  flex: 1;
+}
+
+.sheet__busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 0;
+  text-align: center;
+}
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+.scan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scan-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+/* The model told us it was guessing on this line. */
+.scan-row--unsure {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+}
+
+.scan-row__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scan-row__name,
+.scan-row .money-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.scan-row__total {
+  margin-inline-start: auto;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-charges {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.scan-charges__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.scan-charges__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.scan-charges__list .is-strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
 /* --- Birthday popup ------------------------------------------------------
    Caro's 40th, September 2026. A dismissible dialog over a dimmed page, shown
    on every open. It removes itself on 1 October — see src/lib/birthday.ts.

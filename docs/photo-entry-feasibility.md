@@ -1,7 +1,21 @@
 # Feasibility: entering a bill by photographing it
 
 **Date:** 7 August 2026
-**Status:** proposal — not started
+**Status:** built in August, removed on 4 September, rebuilt in December 2026
+
+> **What changed since this was written (checked 19 December 2026).** The
+> reasoning below still holds; these facts do not. The README has the current
+> design and setup.
+>
+> - **App Check is enforced now**, for every project, and on the web it needs
+>   **reCAPTCHA Enterprise**. The study says reCAPTCHA v3.
+> - **The photo is not simply discarded.** On the free tier Google's terms say
+>   content is used to improve its products.
+> - **The 1,500 scans/day figure is out of date.** Google now shows the limits
+>   for these models only inside AI Studio.
+> - **Uploading matters as much as photographing.** Saved photos and PDFs are
+>   supported, not only the camera.
+> - The accuracy gate in Phase A still applies and **has not been run yet**.
 
 ---
 

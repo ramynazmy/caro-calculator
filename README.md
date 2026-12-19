@@ -225,6 +225,47 @@ the restaurant is never short-changed. Fuzzed over another 5,000 random bills.
 5. Each person's total is rounded up, if that is switched on, with the surplus
    added to the tip.
 
+### Scanning a bill
+
+Photograph the bill, or choose photos or a PDF, and the items fill themselves
+in. Firebase AI Logic brokers the call to Gemini, so **no model API key ships in
+the bundle** — which is what normally makes this impossible in a static site.
+
+The design rests on one observation: **this app already had the perfect check
+for OCR output.** The Bill tab asks for the total printed on the receipt and
+warns when the items do not add up to it. So the scan extracts the line items
+*and* the printed total; if the model drops a line, the cross-check says so,
+with the exact difference, before any money is divided.
+
+Consequences of that, all deliberate:
+
+- **Nothing reaches the bill unreviewed.** Extraction lands on an editable
+  sheet, with the lines the model was unsure of marked. The sheet runs the very
+  same step that approval does and shows the result, so it cannot promise
+  something the Bill tab then contradicts.
+- **Adds or replaces, as you choose.** Up to five photos can be read together as
+  one long bill; a later page can be added to what is there.
+- **Amounts are read in the receipt's currency**, then rescaled once, together
+  with the currency change. A Kuwaiti receipt is in fils and an Egyptian one in
+  piastres, and mixing the two up is a silent factor of ten.
+- **Google can keep what it is sent.** On the free tier its terms say content is
+  used to improve its products. The sheet says so every time, above the buttons.
+  Turning on billing for the Firebase project is what changes that. This app
+  itself stores nothing, and the photo never enters Firestore.
+- Photos are **downscaled on-device** (2400px long edge, JPEG) before upload,
+  which also solves iPhone HEIC and drops the location data.
+- **App Check is not optional.** Google has refused AI Logic requests without it
+  since 2 November 2026. It starts only when someone scans, so guests opening a
+  shared link never load reCAPTCHA.
+- Models are a **fallback list**. Google retires them on a schedule, so when one
+  is gone, over its limit or overloaded, the next one is asked.
+- The SDKs are behind dynamic `import()`, so a hand-typed bill never downloads
+  them.
+
+`src/lib/receipt.ts` — which turns the model's JSON into bill items and puts
+them on the bill — is pure, with no network code, precisely so it can be tested
+against hostile input. See the `receipt` suite.
+
 ### Caro's 40th
 
 For the whole of September 2026, opening the app anywhere — the organizer's
@@ -319,6 +360,7 @@ readable when something breaks at 1am after a dinner.
 | `totals` | parsing (including Arabic-Indic digits and 3-decimal KWD), formatting, the Egyptian compound-VAT order, discounts, and the receipt-matching solver |
 | `participants` | headcount vs entries, both split bases, and the localStorage schema migrations v1 → v2 → v3 including corrupt input |
 | `shares` | weighted allocation, shared and unclaimed items, over-claim capping, proportional vs equal tax, and **5,000 randomized bills asserting the shares always sum to the bill total** |
+| `receipt` | the model's JSON → the bill: malformed shapes, string prices, absurd values, add and replace, currencies with different decimals, plus **3,000 garbage scans asserting the bill is never corrupted and its shares still sum exactly** |
 | `birthday` | the September 2026 card window, both edges, and the quote list |
 | `tips` | tip bases, the tip staying out of the receipt check, round-up arithmetic per currency, and **5,000 more randomized bills asserting handed-over === bill + tip** |
 
@@ -337,6 +379,9 @@ src/
     allocate.ts          weighted integer division that always sums exactly
     shares.ts            who owes what — the core of Phase 3
     firebase.ts          Firestore sync, lazily loaded
+    receiptScan.ts       the Gemini call and App Check, lazily loaded
+    receipt.ts           model JSON -> the bill (pure, heavily tested)
+    image.ts             photos and PDFs, made ready to send
     share.ts             WhatsApp text, clipboard
     currencies.ts        supported currencies and their decimal places
     storage.ts           localStorage read/write + schema migrations
@@ -350,7 +395,7 @@ src/
     useRemoteSync.ts     organizer <-> Firestore, once published
   components/            GirlLogo, InstallButton, BirthdayCard, MoneyInput,
                          QuantityStepper,
-                         ClaimRow,
+                         ScanReceipt, ClaimRow,
                          ItemForm, ItemList, ChargeEditor, TotalsPanel,
                          ParticipantForm, ParticipantList
   screens/
@@ -555,10 +600,42 @@ gh workflow run "Deploy to GitHub Pages"
 Or push any commit. Once it is green, open the site → **Assign** tab → the
 *Share a link* panel now offers **Create the shared link**.
 
-### 2.8 And for local development
+### 2.8 Switch on bill scanning (optional)
+
+Needed only for the **Scan or upload bill** button. Until the site key in step 5
+exists, the button is simply not shown and everything else works as before.
+
+Google moves these screens around; the names below are what to look for.
+
+1. Firebase console → **AI Logic** → **Get started** → choose the **Gemini
+   Developer API**. Do **not** link a billing account.
+2. Google Cloud console, same project → **reCAPTCHA** → create a **website** key,
+   score-based (no checkbox challenge). Domain: `<your-username>.github.io`.
+   Do **not** add `localhost`. If it asks for a card, stop: that is not expected,
+   and Google's documentation does not say plainly that it never happens.
+3. Firebase console → **App Check** → **Apps** → your web app → **reCAPTCHA
+   Enterprise** → paste the key from step 2.
+4. Still in App Check → **APIs** → check that **Firebase AI Logic** says
+   *Enforced*. Leave **Cloud Firestore** unenforced: guests who open a shared
+   link do not carry the proof, and enforcing it would lock them out.
+5. Give the key to the build and redeploy:
 
 ```bash
-cp .env.example .env     # then paste the same six values in
+gh secret set VITE_RECAPTCHA_SITE_KEY
+gh workflow run "Deploy to GitHub Pages"
+```
+
+**To scan on localhost**, put the same key in `.env` as
+`VITE_RECAPTCHA_SITE_KEY` and start a scan. It fails the first time, and the
+browser console prints an *App Check debug token*. Register it under App Check →
+Apps → your web app → **Manage debug tokens**, then put it in `.env` as
+`VITE_APPCHECK_DEBUG_TOKEN`. That token is private: it stays in `.env`, never in
+GitHub.
+
+### 2.9 And for local development
+
+```bash
+cp .env.example .env     # then paste the same values in
 npm run dev
 ```
 
@@ -589,6 +666,8 @@ check the Actions run log for the build step and confirm all six secrets exist.
 | Firestore reads | 50,000/day | A guest opening a link costs a handful. Thousands of guests a day. |
 | Firestore writes | 20,000/day | ~1 per bill + ~2 per participant. **Hundreds of bills a day.** |
 | Firestore storage | 1 GB | A bill is ~2 KB — about 500,000 bills. Never a factor. |
+| Bill scans | Shown only in Google AI Studio, under rate limits | One request per scan, shared by everyone using the site. |
+| reCAPTCHA checks | 10,000/month | At most about one per scan. |
 
 The realistic ceiling is 20,000 daily writes, far beyond a group of friends
 eating out. Nothing here can generate a bill, because the Spark plan has no
@@ -609,6 +688,14 @@ was dropped when the link was pasted. The URL must be
 
 **"Missing or insufficient permissions" in the browser console.** The rules in
 2.3 were not published.
+
+**No "Scan or upload bill" button.** `VITE_RECAPTCHA_SITE_KEY` did not reach the
+build — see 2.8. The site needs a redeploy after the secret is added.
+
+**A scan says Google could not confirm the request.** App Check refused it. The
+domain is missing from the reCAPTCHA key, the key is not registered in App
+Check, or on localhost the debug token is not registered. After a refusal App
+Check waits before it asks again, so reload the page once it is fixed.
 
 **`403: billing disabled` when adding a TTL policy.** Expected on the free
 Spark plan — see 2.4. It does not affect the app.
