@@ -26,9 +26,15 @@ const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | u
  * Models, best first. Google retires these on a schedule, and each has its own
  * free allowance, so when one is gone, full or overloaded the next is tried.
  */
-const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite']
+const MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite']
 
-const TIMEOUT_MS = 90_000
+/**
+ * For each model, not for the whole scan. A model can accept the request and
+ * then never answer: on 30 December 2026 `gemini-3.8-flash` did exactly that on
+ * this project for a one-word question, with no error to react to. So a model
+ * that stays silent this long is given up on and the next one is asked.
+ */
+const TIMEOUT_MS = 60_000
 
 export type ScanErrorCode =
   /** Firebase AI Logic has not been switched on in the console. */
@@ -186,7 +192,10 @@ function classify(error: unknown): ScanError {
 }
 
 /** Failures that belong to one model, where another can still answer. */
-function worthTryingNextModel(error: unknown): boolean {
+function worthTryingNextModel(error: unknown, signal: AbortSignal): boolean {
+  // Our own time limit ran out, and the person did not cancel: this model is
+  // silent, which says nothing about the next one.
+  if ((error as { name?: string })?.name === 'AbortError') return !signal.aborted
   const status = (error as { customErrorData?: { status?: number } })?.customErrorData?.status
   return status === 404 || status === 429 || (status !== undefined && status >= 500)
 }
@@ -231,7 +240,7 @@ export async function scanReceipt(
       }
     } catch (error) {
       lastError = error
-      if (!worthTryingNextModel(error)) break
+      if (!worthTryingNextModel(error, signal)) break
     }
   }
   throw classify(lastError)
