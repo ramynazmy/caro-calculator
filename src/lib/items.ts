@@ -53,6 +53,23 @@ export function addItemFor(
   }
 }
 
+/**
+ * The name for an item typed with no name: "Item #1", "Item #2", …
+ *
+ * One more than the highest number already used, not one more than the count:
+ * after a delete the count goes down, and two items called "Item #2" could
+ * not be told apart on the Assign tab. Numbers given in the other language
+ * count too, so switching language mid-bill does not start again at 1.
+ */
+export function nextItemName(items: Pick<BillItem, 'name'>[], word: string): string {
+  let highest = 0
+  for (const item of items) {
+    const match = /\S #(\d+)$/.exec(item.name.trim())
+    if (match) highest = Math.max(highest, Number(match[1]))
+  }
+  return `${word} #${highest + 1}`
+}
+
 function sameWho(a: Who, b: Who): boolean {
   if (a === 'everyone' || b === 'everyone') return a === b
   return a.length === b.length && a.every((id) => b.includes(id))

@@ -13,6 +13,8 @@ interface Props {
   currency: string
   /** When present the form is editing that item instead of adding a new one. */
   initial?: BillItem
+  /** The name an item gets when none is typed, e.g. "Item #3". */
+  fallbackName: string
   /**
    * The people at the table. When given (adding only), the form also asks
    * "who had it?", so a typed item can get its owner in the same step.
@@ -35,7 +37,15 @@ interface Props {
  * only a shortcut. The Assign tab stays the place where an owner is changed,
  * and where anything left unanswered here gets decided.
  */
-export function ItemForm({ currency, initial, people, onAddPerson, onSubmit, onCancel }: Props) {
+export function ItemForm({
+  currency,
+  initial,
+  fallbackName,
+  people,
+  onAddPerson,
+  onSubmit,
+  onCancel,
+}: Props) {
   const { t } = useI18n()
   const [name, setName] = useState(initial?.name ?? '')
   const [priceMinor, setPriceMinor] = useState<number | null>(initial?.priceMinor ?? null)
@@ -46,7 +56,8 @@ export function ItemForm({ currency, initial, people, onAddPerson, onSubmit, onC
   const [perUnit, setPerUnit] = useState(false)
   const [unitWho, setUnitWho] = useState<Who[]>([])
 
-  const isValid = name.trim().length > 0 && priceMinor !== null && priceMinor >= 0
+  // Only the price is necessary; an item with no name gets `fallbackName`.
+  const isValid = priceMinor !== null && priceMinor >= 0
   const asksWho = !initial && people !== undefined
   const asksPerUnit = asksWho && perUnit && quantity > 1
 
@@ -62,7 +73,7 @@ export function ItemForm({ currency, initial, people, onAddPerson, onSubmit, onC
     if (!isValid) return
     onSubmit(
       {
-        name: name.trim(),
+        name: name.trim() || fallbackName,
         priceMinor: priceMinor!,
         priceMode,
         quantity,
@@ -92,21 +103,6 @@ export function ItemForm({ currency, initial, people, onAddPerson, onSubmit, onC
 
   return (
     <form className="item-form" onSubmit={handleSubmit}>
-      <div className="field">
-        <label className="field__label" htmlFor="item-name">
-          {t('items.name')}
-        </label>
-        <input
-          id="item-name"
-          className="input"
-          type="text"
-          autoComplete="off"
-          placeholder={t('items.namePlaceholder')}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </div>
-
       {/* Receipts print either the price of one, or the total for the line.
           We store whichever was typed rather than converting — dividing
           100.00 by 3 loses a piastre and would break the receipt check. */}
@@ -146,6 +142,24 @@ export function ItemForm({ currency, initial, people, onAddPerson, onSubmit, onC
           <span className="field__label">{t('items.qty')}</span>
           <QuantityStepper value={quantity} onChange={setQuantity} ariaLabel={t('items.qty')} />
         </div>
+      </div>
+
+      {/* After the price, and optional: at the table the figure is what is
+          read out first, and many lines never need a name of their own. The
+          placeholder is the name the item gets when this is left empty. */}
+      <div className="field">
+        <label className="field__label" htmlFor="item-name">
+          {t('items.nameOptional')}
+        </label>
+        <input
+          id="item-name"
+          className="input"
+          type="text"
+          autoComplete="off"
+          placeholder={fallbackName}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
       </div>
 
       {asksWho && (

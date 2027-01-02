@@ -47,6 +47,8 @@ export function ItemList({ items, currency, participants, claims, onUpdate, onDe
             <ItemForm
               currency={currency}
               initial={item}
+              // A name that is wiped while editing goes back to what it was.
+              fallbackName={item.name}
               onCancel={() => setEditingId(null)}
               onSubmit={(draft) => {
                 onUpdate(item.id, draft)

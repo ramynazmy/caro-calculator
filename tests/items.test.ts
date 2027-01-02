@@ -8,7 +8,7 @@
  */
 import { computeShares } from '../src/lib/shares'
 import { computeTotals } from '../src/lib/calc'
-import { addItemFor, addItemPerUnit, itemTotalMinor, unitPriceDisplayMinor, sharedGroup } from '../src/lib/items'
+import { addItemFor, addItemPerUnit, nextItemName, itemTotalMinor, unitPriceDisplayMinor, sharedGroup } from '../src/lib/items'
 import type { Bill, BillItem } from '../src/types'
 
 let failed = 0
@@ -441,6 +441,20 @@ console.log('--- 3 chickens: two people one each, two people split the third ---
     const r = computeShares(b)
     ok('shares still add up to the bill', r.shares.reduce((sum, s) => sum + s.totalMinor, 0) === r.grandTotalMinor)
   }
+}
+
+// ======================= an item typed with no name =======================
+console.log('--- the name given when none is typed ---')
+{
+  const named = (...names: string[]) => names.map((name) => ({ name }))
+  eq('the first one', nextItemName([], 'Item'), 'Item #1')
+  eq('names typed by hand do not count', nextItemName(named('Pizza', 'Tea'), 'Item'), 'Item #1')
+  eq('the next number', nextItemName(named('Item #1', 'Pizza', 'Item #2'), 'Item'), 'Item #3')
+  eq('after a delete the number is not used again', nextItemName(named('Item #1', 'Item #3'), 'Item'), 'Item #4')
+  eq('a number given in the other language counts', nextItemName(named('صنف #2'), 'Item'), 'Item #3')
+  eq('and the other way round', nextItemName(named('Item #5'), 'صنف'), 'صنف #6')
+  eq('a typed name that ends the same way counts too', nextItemName(named('Table #7'), 'Item'), 'Item #8')
+  eq('a bare number is not one of ours', nextItemName(named('#9', 'Tea 4'), 'Item'), 'Item #1')
 }
 
 console.log(failed === 0 ? '\nALL PASS' : `\n${failed} FAILURES`)

@@ -45,6 +45,8 @@ export const ar: Dict = {
   'items.splitBadge': 'مقسوم على {n}',
   'summary.splitWays': 'مقسوم على {n}',
   'items.each': 'للوحدة',
+  'items.nameOptional': 'الاسم (اختياري)',
+  'items.autoName': 'صنف',
   'items.who': 'من أخذه؟',
   'items.whoNone': 'اختياري. اتركه فارغاً وحدّده في تبويب التوزيع.',
   'items.whoOne': '{name} يدفع ثمنه كله.',

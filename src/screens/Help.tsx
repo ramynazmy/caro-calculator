@@ -52,7 +52,7 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         icon: '🧾',
         title: 'Bill',
         body: [
-          'Add each line from the receipt. Under the price, **Who had it?** lets you give a typed item its owner straight away: tap one name and that person pays for it, tap two or more and they split it equally, or tap **Everyone**. The **+** adds somebody who is not on the list yet.',
+          'Add each line from the receipt. Only the **price** is necessary: leave the name empty and the item is called *Item #1*, *Item #2* and so on. Under the name, **Who had it?** lets you give a typed item its owner straight away: tap one name and that person pays for it, tap two or more and they split it equally, or tap **Everyone**. The **+** adds somebody who is not on the list yet.',
           'With a quantity of two or more you can switch on **Different people for each one** and answer for each unit: three chickens, one was Ali’s, one was Sara’s, and Omar and Mona split the third. Units that went different ways are added as separate lines.',
           'It is optional. Leave it empty and the item waits for you on **Assign**, which is also where you change an owner later and where a scanned bill is divided.',
           [
@@ -157,7 +157,7 @@ const CONTENT: Record<Lang, { intro: string; sections: Section[] }> = {
         icon: '🧾',
         title: 'الفاتورة',
         body: [
-          'أضف كل سطر من الفاتورة. تحت السعر، **من أخذه؟** يتيح لك تحديد صاحب الصنف المكتوب فوراً: اضغط اسماً واحداً فيدفع ثمنه، أو اسمين أو أكثر فيُقسّم بينهم بالتساوي، أو اضغط **الجميع**. وعلامة **+** تضيف شخصاً غير موجود في القائمة.',
+          'أضف كل سطر من الفاتورة. **السعر** وحده ضروري: اترك الاسم فارغاً وسيُسمّى الصنف *صنف #1* ثم *صنف #2* وهكذا. تحت الاسم، **من أخذه؟** يتيح لك تحديد صاحب الصنف المكتوب فوراً: اضغط اسماً واحداً فيدفع ثمنه، أو اسمين أو أكثر فيُقسّم بينهم بالتساوي، أو اضغط **الجميع**. وعلامة **+** تضيف شخصاً غير موجود في القائمة.',
           'إذا كانت الكمية اثنتين أو أكثر يمكنك تفعيل **أشخاص مختلفون لكل واحدة** والإجابة عن كل واحدة: ثلاث فراخ، واحدة لعلي، وواحدة لسارة، والثالثة اقتسمها عمر ومنى. الوحدات التي ذهبت لأشخاص مختلفين تُضاف كسطور منفصلة.',
           'هذا اختياري. اتركه فارغاً وسينتظرك الصنف في تبويب **التوزيع**، وهو أيضاً المكان الذي تغيّر فيه صاحب الصنف لاحقاً وتُوزَّع فيه الفاتورة الممسوحة.',
           [

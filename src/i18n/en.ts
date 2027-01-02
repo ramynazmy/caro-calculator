@@ -47,6 +47,8 @@ export const en = {
   'items.splitBadge': 'Split {n} ways',
   'summary.splitWays': 'split {n} ways',
   'items.each': 'each',
+  'items.nameOptional': 'Name (optional)',
+  'items.autoName': 'Item',
   'items.who': 'Who had it?',
   'items.whoNone': 'Optional. Leave it empty and decide on Assign.',
   'items.whoOne': '{name} pays for all of it.',

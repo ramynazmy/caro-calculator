@@ -6,7 +6,7 @@ import { CURRENCIES } from '../lib/currencies'
 import { useI18n } from '../i18n'
 import { newId } from '../lib/id'
 import { isFirebaseConfigured, saveClaims } from '../lib/firebase'
-import { addItemFor, addItemPerUnit } from '../lib/items'
+import { addItemFor, addItemPerUnit, nextItemName } from '../lib/items'
 import type { Who } from '../lib/items'
 import { ItemForm } from '../components/ItemForm'
 import type { ItemDraft } from '../components/ItemForm'
@@ -117,6 +117,7 @@ export function BillEntry() {
 
         <ItemForm
           currency={bill.currency}
+          fallbackName={nextItemName(bill.items, t('items.autoName'))}
           people={bill.participants}
           onAddPerson={addPerson}
           onSubmit={addItem}
