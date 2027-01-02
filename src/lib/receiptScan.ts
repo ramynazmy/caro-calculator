@@ -19,12 +19,14 @@ import type { FirebaseApp } from 'firebase/app'
 import type { PreparedFile } from './image'
 import type { ScannedReceipt } from './receipt'
 import { getFirebaseApp, isFirebaseConfigured } from './firebase'
+import { firstAnswer } from './firstAnswer'
 
 const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined
 
 /**
  * Models, best first. Google retires these on a schedule, and each has its own
- * free allowance, so when one is gone, full or overloaded the next is tried.
+ * free allowance, so when one is gone, full, overloaded or slow the next is
+ * asked too. See `firstAnswer`.
  */
 const MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite']
 
@@ -35,6 +37,17 @@ const MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite']
  * that stays silent this long is given up on and the next one is asked.
  */
 const TIMEOUT_MS = 60_000
+
+/**
+ * How long the best model is waited for alone. After that the next one is
+ * asked as well, and the first answer wins.
+ *
+ * On 2 January 2027 `gemini-3.5-flash` took 41 and 93 seconds for a bill that
+ * `gemini-3.5-flash-lite` read in 6, all eight lines correct. Asking them one
+ * after the other meant a full minute of spinner, or "no answer" on a phone.
+ * A healthy model answers well inside this, so on a good day only one is asked.
+ */
+const HEAD_START_MS = 10_000
 
 export type ScanErrorCode =
   /** Firebase AI Logic has not been switched on in the console. */
@@ -224,24 +237,27 @@ export async function scanReceipt(
     ...files.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.base64 } })),
   ]
 
-  let lastError: unknown
-  for (const modelName of MODELS) {
+  const asks = MODELS.map((modelName) => async (stop: AbortSignal) => {
+    const model = ai.getGenerativeModel(backend, {
+      model: modelName,
+      generationConfig: { responseMimeType: 'application/json', responseSchema },
+    })
+    const result = await model.generateContent(parts, { timeout: TIMEOUT_MS, signal: stop })
+    const text = result.response.text()
     try {
-      const model = ai.getGenerativeModel(backend, {
-        model: modelName,
-        generationConfig: { responseMimeType: 'application/json', responseSchema },
-      })
-      const result = await model.generateContent(parts, { timeout: TIMEOUT_MS, signal })
-      const text = result.response.text()
-      try {
-        return JSON.parse(text) as ScannedReceipt
-      } catch {
-        throw new ScanError('unreadable', 'Model did not return valid JSON')
-      }
-    } catch (error) {
-      lastError = error
-      if (!worthTryingNextModel(error, signal)) break
+      return JSON.parse(text) as ScannedReceipt
+    } catch {
+      throw new ScanError('unreadable', 'Model did not return valid JSON')
     }
+  })
+
+  try {
+    return await firstAnswer(asks, {
+      headStartMs: HEAD_START_MS,
+      signal,
+      moveOn: (error) => worthTryingNextModel(error, signal),
+    })
+  } catch (error) {
+    throw classify(error)
   }
-  throw classify(lastError)
 }
