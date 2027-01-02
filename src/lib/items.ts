@@ -6,7 +6,98 @@
  * line total by its own quantity.
  */
 
-import type { BillItem, Participant } from '../types'
+import type { Bill, BillItem, Participant } from '../types'
+import { allocate } from './allocate'
+
+/**
+ * The answer to "who had it?", given while the item is being typed.
+ *
+ *   []            -> nobody yet; the Assign tab decides
+ *   [one id]      -> that person has all of it
+ *   [two or more] -> split equally between those people
+ *   'everyone'    -> split across the whole table
+ */
+export type Who = 'everyone' | string[]
+
+/**
+ * Put a freshly typed item on the bill together with its owner, so the two
+ * never exist apart. Ids of people who are not on the bill are ignored: an
+ * item must never be claimed by, or split between, somebody who is gone.
+ */
+export function addItemFor(
+  bill: Bill,
+  id: string,
+  draft: Omit<BillItem, 'id'>,
+  who: Who = [],
+): Bill {
+  const present = new Set(bill.participants.map((p) => p.id))
+  const ids = who === 'everyone' ? [] : [...new Set(who)].filter((pid) => present.has(pid))
+
+  const item: BillItem =
+    who === 'everyone'
+      ? { ...draft, id, shared: true, sharedWith: null }
+      : ids.length >= 2
+        ? { ...draft, id, shared: true, sharedWith: ids }
+        : { ...draft, id }
+
+  // Newest first: on a phone the item you just typed stays under your thumb.
+  const next: Bill = { ...bill, items: [item, ...bill.items] }
+  if (who === 'everyone' || ids.length !== 1) return next
+
+  // One name: a plain claim for the full quantity, exactly what the Assign
+  // tab would have written.
+  const [owner] = ids
+  return {
+    ...next,
+    claims: { ...bill.claims, [owner]: { ...(bill.claims[owner] ?? {}), [id]: draft.quantity } },
+  }
+}
+
+function sameWho(a: Who, b: Who): boolean {
+  if (a === 'everyone' || b === 'everyone') return a === b
+  return a.length === b.length && a.every((id) => b.includes(id))
+}
+
+/**
+ * The same, when each unit of the line was answered on its own: "three
+ * chickens — one was Ali's, one was Sara's, the third was split between Omar
+ * and Mona".
+ *
+ * One line cannot be both claimed and split, so units that went different
+ * ways become separate lines of one — exactly what ✂ on the Assign tab
+ * produces, and for the same reason: every quantity stays a whole number.
+ * When every unit got the same answer there is nothing to separate, and the
+ * line goes on whole.
+ *
+ * @param ids   one id per unit; only the first is used when the line stays whole
+ * @param whos  one answer per unit; a missing one means "nobody yet"
+ */
+export function addItemPerUnit(
+  bill: Bill,
+  ids: string[],
+  draft: Omit<BillItem, 'id'>,
+  whos: Who[],
+): Bill {
+  const count = Math.max(1, draft.quantity)
+  const answers = Array.from({ length: count }, (_, k) => whos[k] ?? [])
+  if (answers.every((who) => sameWho(who, answers[0]))) {
+    return addItemFor(bill, ids[0], draft, answers[0])
+  }
+
+  // A line total has to be divided, and 100.00 across 3 does not divide
+  // evenly — `allocate` keeps the pieces adding up to the printed figure.
+  const amounts =
+    draft.priceMode === 'unit'
+      ? new Array<number>(count).fill(draft.priceMinor)
+      : allocate(draft.priceMinor, new Array<number>(count).fill(1), 0)
+
+  // Last unit first, because each one goes on top: the list then reads 1, 2, 3.
+  let next = bill
+  for (let k = count - 1; k >= 0; k--) {
+    next = addItemFor(next, ids[k], { ...draft, quantity: 1, priceMinor: amounts[k] }, answers[k])
+  }
+  return next
+}
 
 /** What this whole line costs. The one number the rest of the app should use. */
 export function itemTotalMinor(item: BillItem): number {

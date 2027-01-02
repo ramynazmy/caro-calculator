@@ -21,7 +21,8 @@ import { applyScan } from '../lib/receipt'
 import type { ApplyScanOptions, ReceiptDraft } from '../lib/receipt'
 import { loadBill, saveBill, clearBill } from '../lib/storage'
 import { newBillId, newId } from '../lib/id'
-import { itemTotalMinor } from '../lib/items'
+import { addItemFor, addItemPerUnit, itemTotalMinor } from '../lib/items'
+import type { Who } from '../lib/items'
 import { allocate } from '../lib/allocate'
 
 function emptyCharge(defaultPercent: number): Charge {
@@ -66,7 +67,8 @@ type Action =
   | { type: 'replace'; bill: Bill }
   | { type: 'setTitle'; title: string }
   | { type: 'setCurrency'; currency: string }
-  | { type: 'addItem'; item: Omit<BillItem, 'id'> }
+  | { type: 'addItem'; item: Omit<BillItem, 'id'>; id?: string; who?: Who }
+  | { type: 'addItemPerUnit'; item: Omit<BillItem, 'id'>; ids: string[]; whos: Who[] }
   | { type: 'updateItem'; id: string; patch: Partial<Omit<BillItem, 'id'>> }
   | { type: 'deleteItem'; id: string }
   | { type: 'splitItem'; id: string }
@@ -74,7 +76,7 @@ type Action =
   | { type: 'setCharge'; key: ChargeKey; patch: Partial<Charge> }
   | { type: 'setTaxAppliesToService'; value: boolean }
   | { type: 'setActualTotal'; minor: number | null }
-  | { type: 'addParticipant'; participant: Omit<Participant, 'id'> }
+  | { type: 'addParticipant'; participant: Omit<Participant, 'id'>; id?: string }
   | { type: 'updateParticipant'; id: string; patch: Partial<Omit<Participant, 'id'>> }
   | { type: 'deleteParticipant'; id: string }
   | { type: 'setOrganizer'; id: string }
@@ -101,8 +103,12 @@ function reducer(bill: Bill, action: Action): Bill {
       return rescaleAmounts(bill, action.currency)
 
     case 'addItem':
-      // Newest first: on a phone the item you just typed stays under your thumb.
-      return { ...bill, items: [{ id: newId(), ...action.item }, ...bill.items] }
+      // The caller may bring the id, when it also has to tell other phones
+      // about the claim that comes with the item.
+      return addItemFor(bill, action.id ?? newId(), action.item, action.who)
+
+    case 'addItemPerUnit':
+      return addItemPerUnit(bill, action.ids, action.item, action.whos)
 
     case 'updateItem':
       return {
@@ -198,7 +204,7 @@ function reducer(bill: Bill, action: Action): Bill {
       return { ...bill, actualTotalMinor: action.minor }
 
     case 'addParticipant': {
-      const participant: Participant = { id: newId(), ...action.participant }
+      const participant: Participant = { ...action.participant, id: action.id ?? newId() }
       return {
         ...bill,
         // Appended, not prepended: people are read as a roll-call, and the

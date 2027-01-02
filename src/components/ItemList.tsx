@@ -1,6 +1,6 @@
 /** The running list of entered items, with inline edit and delete. */
 import { useState } from 'react'
-import type { BillItem } from '../types'
+import type { BillItem, Claims, Participant } from '../types'
 import { formatMoney } from '../lib/money'
 import { itemTotalMinor, unitPriceDisplayMinor } from '../lib/items'
 import { useI18n } from '../i18n'
@@ -10,13 +10,30 @@ import type { ItemDraft } from './ItemForm'
 interface Props {
   items: BillItem[]
   currency: string
+  participants: Participant[]
+  claims: Claims
   onUpdate: (id: string, patch: ItemDraft) => void
   onDelete: (id: string) => void
 }
 
-export function ItemList({ items, currency, onUpdate, onDelete }: Props) {
+export function ItemList({ items, currency, participants, claims, onUpdate, onDelete }: Props) {
   const { t, lang } = useI18n()
   const [editingId, setEditingId] = useState<string | null>(null)
+
+  /** Who has this item, as one readable line; empty while nobody does. */
+  function owners(item: BillItem): string {
+    if (item.shared) {
+      // "Everyone" already has its badge; a named group is worth spelling out.
+      return participants
+        .filter((p) => item.sharedWith?.includes(p.id))
+        .map((p) => p.name)
+        .join(' · ')
+    }
+    return participants
+      .filter((p) => (claims[p.id]?.[item.id] ?? 0) > 0)
+      .map((p) => (item.quantity > 1 ? `${p.name} ×${claims[p.id][item.id]}` : p.name))
+      .join(' · ')
+  }
 
   if (items.length === 0) {
     return <p className="empty">{t('items.empty')}</p>
@@ -59,6 +76,7 @@ export function ItemList({ items, currency, onUpdate, onDelete }: Props) {
                     since it may be a rounded figure. */}
                 {item.priceMode === 'line' && item.quantity > 1 && ` · ${t('items.fromLineTotal')}`}
               </div>
+              {owners(item) && <div className="item__owners">{owners(item)}</div>}
             </div>
 
             <div className="item__side">

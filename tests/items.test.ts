@@ -8,7 +8,7 @@
  */
 import { computeShares } from '../src/lib/shares'
 import { computeTotals } from '../src/lib/calc'
-import { itemTotalMinor, unitPriceDisplayMinor, sharedGroup } from '../src/lib/items'
+import { addItemFor, addItemPerUnit, itemTotalMinor, unitPriceDisplayMinor, sharedGroup } from '../src/lib/items'
 import type { Bill, BillItem } from '../src/types'
 
 let failed = 0
@@ -360,5 +360,87 @@ for (let round = 0; round < 4000; round++) {
 ok('4,000 bills with guests still reconcile exactly', gMismatch === 0, `${gMismatch} bad`)
 ok('a guest of honour is never charged', guestPaid === 0, `${guestPaid} bad`)
 ok('no negative charges', gNegative === 0, `${gNegative} bad`)
+
+// ===================== an owner given while typing =======================
+console.log('--- who had it, answered in the add form ---')
+{
+  const table = bill({
+    participants: [P('a', 'Ali'), P('s', 'Sara'), P('o', 'Omar')],
+    organizerId: 'a',
+    items: [unit('old', 1000)],
+    claims: { a: { old: 1 } },
+  })
+  const pizza = { name: 'Pizza', priceMinor: 18000, priceMode: 'unit' as const, quantity: 1, shared: false, sharedWith: null }
+  const teas = { ...pizza, name: 'Tea', priceMinor: 2000, quantity: 3 }
+  const pay = (b: Bill) => computeShares(b).shares.map((s) => s.totalMinor)
+
+  const none = addItemFor(table, 'n', pizza, [])
+  eq('nobody picked: the item is open, as before', [none.items[0].shared, none.claims], [false, { a: { old: 1 } }])
+  eq('and the new item is first in the list', none.items.map((i) => i.id), ['n', 'old'])
+
+  const one = addItemFor(table, 'n', teas, ['s'])
+  eq('one name: a claim for the full quantity', one.claims, { a: { old: 1 }, s: { n: 3 } })
+  eq('one name: the item stays claimable', one.items[0].shared, false)
+  eq('one name: that person pays for all of it', pay(one), [1000, 6000, 0])
+  eq('a second item for the same person keeps the first', addItemFor(one, 'm', pizza, ['s']).claims.s, { n: 3, m: 1 })
+
+  const two = addItemFor(table, 'n', pizza, ['a', 'o'])
+  eq('two names: split between those two', [two.items[0].shared, two.items[0].sharedWith], [true, ['a', 'o']])
+  eq('two names: no claim is written', two.claims, { a: { old: 1 } })
+  eq('two names: each pays half', pay(two), [10000, 0, 9000])
+
+  const all = addItemFor(table, 'n', pizza, 'everyone')
+  eq('everyone: shared by the whole table', [all.items[0].shared, all.items[0].sharedWith], [true, null])
+  eq('everyone: each pays a third', pay(all), [7000, 6000, 6000])
+
+  eq('a person who is gone is ignored', addItemFor(table, 'n', pizza, ['ghost']).claims, { a: { old: 1 } })
+  eq('a group with a ghost shrinks to one claim', addItemFor(table, 'n', pizza, ['s', 'ghost']).claims.s, { n: 1 })
+  eq('the same name twice is one person', addItemFor(table, 'n', pizza, ['s', 's']).items[0].shared, false)
+  eq('the bill given in is not changed', [table.items.length, table.claims], [1, { a: { old: 1 } }])
+  for (const b of [none, one, two, all]) {
+    const r = computeShares(b)
+    ok('shares still add up to the bill', r.shares.reduce((sum, s) => sum + s.totalMinor, 0) === r.grandTotalMinor)
+  }
+}
+
+// ================== an owner for each unit of one line ====================
+console.log('--- 3 chickens: two people one each, two people split the third ---')
+{
+  const table = bill({
+    participants: [P('a', 'Ali'), P('s', 'Sara'), P('o', 'Omar'), P('m', 'Mona')],
+    organizerId: 'a',
+  })
+  const chicken = { name: 'Chicken', priceMinor: 9000, priceMode: 'unit' as const, quantity: 3, shared: false, sharedWith: null }
+  const pay = (b: Bill) => computeShares(b).shares.map((s) => s.totalMinor)
+  const ids = ['u1', 'u2', 'u3']
+
+  const mixed = addItemPerUnit(table, ids, chicken, [['a'], ['s'], ['o', 'm']])
+  eq('three lines of one, in the order typed', mixed.items.map((i) => [i.id, i.quantity]), [['u1', 1], ['u2', 1], ['u3', 1]])
+  eq('the first two are claimed', [mixed.claims.a, mixed.claims.s, Object.keys(mixed.claims).length], [{ u1: 1 }, { u2: 1 }, 2])
+  eq('the third is split between two', [mixed.items[2].shared, mixed.items[2].sharedWith], [true, ['o', 'm']])
+  eq('two pay for one each, two pay half each', pay(mixed), [9000, 9000, 4500, 4500])
+  eq('the subtotal is the three chickens', computeTotals(mixed).calculatedTotalMinor, 27000)
+
+  // A line total that does not divide: the pieces must still add up.
+  const teas = { ...chicken, name: 'Tea', priceMinor: 10000, priceMode: 'line' as const }
+  const uneven = addItemPerUnit(table, ids, teas, [['a'], ['s'], ['o']])
+  eq('a line total of 100.00 over 3 loses nothing', uneven.items.reduce((sum, i) => sum + itemTotalMinor(i), 0), 10000)
+  eq('and every piece is a line of one', uneven.items.map((i) => [i.priceMode, i.quantity]), [['line', 1], ['line', 1], ['line', 1]])
+
+  const same = addItemPerUnit(table, ids, chicken, [['a'], ['a'], ['a']])
+  eq('the same answer for every unit keeps one line', same.items.map((i) => [i.id, i.quantity]), [['u1', 3]])
+  eq('and one claim for all of it', same.claims, { a: { u1: 3 } })
+  eq('no answer at all keeps one open line', addItemPerUnit(table, ids, chicken, []).items.map((i) => i.quantity), [3])
+  eq('the same group in another order is the same answer', addItemPerUnit(table, ids, chicken, [['o', 'm'], ['m', 'o'], ['o', 'm']]).items.length, 1)
+
+  const partly = addItemPerUnit(table, ids, chicken, [['a']])
+  eq('units with no answer stay open', [partly.items.length, partly.claims], [3, { a: { u1: 1 } }])
+  const shared = addItemPerUnit(table, ids, chicken, [['a'], 'everyone', 'everyone'])
+  eq('one claimed, two for everyone', shared.items.map((i) => i.shared), [false, true, true])
+  for (const b of [mixed, uneven, same, partly, shared]) {
+    const r = computeShares(b)
+    ok('shares still add up to the bill', r.shares.reduce((sum, s) => sum + s.totalMinor, 0) === r.grandTotalMinor)
+  }
+}
 
 console.log(failed === 0 ? '\nALL PASS' : `\n${failed} FAILURES`)

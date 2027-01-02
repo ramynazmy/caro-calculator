@@ -4,7 +4,13 @@ import { useBill } from '../state/BillContext'
 import { computeTotals } from '../lib/calc'
 import { CURRENCIES } from '../lib/currencies'
 import { useI18n } from '../i18n'
+import { newId } from '../lib/id'
+import { isFirebaseConfigured, saveClaims } from '../lib/firebase'
+import { addItemFor, addItemPerUnit } from '../lib/items'
+import type { Who } from '../lib/items'
 import { ItemForm } from '../components/ItemForm'
+import type { ItemDraft } from '../components/ItemForm'
+import { normaliseName } from '../components/ParticipantForm'
 import { ItemList } from '../components/ItemList'
 import { ChargeEditor } from '../components/ChargeEditor'
 import { TotalsPanel } from '../components/TotalsPanel'
@@ -16,6 +22,50 @@ export function BillEntry() {
 
   // Recomputed on every keystroke — the whole point is that totals are live.
   const totals = useMemo(() => computeTotals(bill), [bill])
+
+  /**
+   * A typed item goes on the bill together with the answer to "who had it?".
+   * A scanned item never comes through here: it is reviewed first and then
+   * divided on the Assign tab, as before.
+   */
+  function addItem(draft: ItemDraft, who: Who, perUnit?: Who[]) {
+    // The ids are made here, so the claims that come with the item can be
+    // worked out before the bill itself has changed.
+    const ids = Array.from({ length: perUnit ? Math.max(1, draft.quantity) : 1 }, () => newId())
+    const after = perUnit
+      ? addItemPerUnit(bill, ids, draft, perUnit)
+      : addItemFor(bill, ids[0], draft, who)
+
+    if (perUnit) dispatch({ type: 'addItemPerUnit', item: draft, ids, whos: perUnit })
+    else dispatch({ type: 'addItem', item: draft, id: ids[0], who })
+
+    // One name is a claim, and on a live bill claims belong to Firestore: say
+    // it there too, or the next update from the link would wipe it out.
+    if (!bill.published || !isFirebaseConfigured()) return
+    for (const [owner, claims] of Object.entries(after.claims)) {
+      if (claims === bill.claims[owner]) continue
+      saveClaims(bill.id, owner, claims).catch(() => {
+        // Offline is normal here; the local copy is still correct.
+      })
+    }
+  }
+
+  /** The `+` pill: a new payer with a party of one, or the one already there. */
+  function addPerson(name: string): string | null {
+    const trimmed = name.trim()
+    if (trimmed.length === 0) return null
+    const existing = bill.participants.find(
+      (p) => normaliseName(p.name) === normaliseName(trimmed),
+    )
+    if (existing) return existing.id
+    const id = newId()
+    dispatch({
+      type: 'addParticipant',
+      id,
+      participant: { name: trimmed, partySize: 1, treated: false },
+    })
+    return id
+  }
 
   return (
     <div className="screen">
@@ -67,12 +117,16 @@ export function BillEntry() {
 
         <ItemForm
           currency={bill.currency}
-          onSubmit={(draft) => dispatch({ type: 'addItem', item: draft })}
+          people={bill.participants}
+          onAddPerson={addPerson}
+          onSubmit={addItem}
         />
 
         <ItemList
           items={bill.items}
           currency={bill.currency}
+          participants={bill.participants}
+          claims={bill.claims}
           onUpdate={(id, patch) => dispatch({ type: 'updateItem', id, patch })}
           onDelete={(id) => dispatch({ type: 'deleteItem', id })}
         />

@@ -520,6 +520,15 @@ select.input {
   font-variant-numeric: tabular-nums;
 }
 
+/* Who has the item, under its price. */
+.item__owners {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
 .item__side {
   display: flex;
   flex-direction: column;
@@ -1335,6 +1344,48 @@ select.input {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
+}
+
+/* The `+` at the end of the row: add somebody who is not on the list yet. */
+.pill--add {
+  min-width: 38px;
+  padding-inline: 0;
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+/* One "who had it?" answer: its pills and the sentence under them. */
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Several of them, one per unit: a rule between, so the rows do not blur. */
+.who + .who {
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.who__label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* A name and its button, shown under the pills by the `+`. */
+.who-add {
+  display: flex;
+  gap: 8px;
+}
+
+.who-add .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.who-add .btn {
+  flex: none;
 }
 
 /* --- Guest of honour toggle ---------------------------------------------- */
